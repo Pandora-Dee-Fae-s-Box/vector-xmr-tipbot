@@ -1,2 +1,141 @@
 # vector-xmr-tipbot
-Monero (XMR) tipbot for Vector messenger channels. Privacy-first, stagenet-first, custodial MVP.
+
+Monero (XMR) tipbot for [Vector](https://vectorapp.io) messenger channels.
+
+**Status:** scaffolded — stagenet-first, custodial MVP  
+**License:** AETHER-ENGINEERS License (see `LICENSE`)
+
+---
+
+## Goals
+
+- Let Vector users tip each other with XMR inside a channel or community.
+- Default to **Monero** for privacy (ring signatures, stealth addresses, confidential amounts).
+- Start on **stagenet** so no real money is at risk while the bot is young.
+- Use a **custodial bot wallet** for the MVP, with clear documentation of the trust model.
+
+## MVP commands
+
+| Command | Purpose |
+|---------|---------|
+| `!tip @npub <amount>` | Send XMR from your tipbot balance to another user |
+| `!balance` | Show your tipbot balance |
+| `!deposit` | Get a Monero address to fund your account |
+| `!withdraw <address> <amount>` | Withdraw XMR to an external wallet |
+| `!help` | Command reference |
+
+## Architecture
+
+```
+┌─────────────┐     ┌─────────────────┐     ┌─────────────────────┐
+│   Vector    │────▶│  vector-xmr-    │────▶│  monero-wallet-rpc  │
+│   relay     │     │    tipbot         │     │  (stagenet first)   │
+└─────────────┘     └─────────────────┘     └─────────────────────┘
+                            │
+                            ▼
+                    ┌─────────────────┐
+                    │  SQLite ledger  │
+                    │  (users, txs)   │
+                    └─────────────────┘
+```
+
+## Tech stack
+
+- **Runtime:** Node.js 20+ / TypeScript
+- **Wallet RPC:** `monero-wallet-rpc` (official Monero wallet daemon)
+- **RPC client:** direct JSON-RPC
+- **Database:** SQLite (`better-sqlite3`)
+- **Vector bridge:** HTTP bridge or Vector relay integration
+
+## Project layout
+
+```
+src/
+  config.ts          # env/config loading
+  db.ts              # SQLite schema and queries
+  commands.ts        # command parser and handlers
+  wallet.ts          # monero-wallet-rpc client
+  vector.ts          # Vector messenger integration
+  index.ts           # bot entry point
+  deposit-poller.ts  # credit deposits after confirmations
+  withdrawal-poller.ts # confirm on-chain withdrawals
+tests/
+  commands.test.ts
+.env.example
+package.json
+README.md
+```
+
+## Getting started (local dev)
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Copy and edit environment:
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Run a stagenet `monero-wallet-rpc`:
+   ```bash
+   monero-wallet-rpc --stagenet --rpc-bind-port 38083 --wallet-file tipbot --password-file .wallet-password --disable-rpc-login
+   ```
+
+4. Start the bot:
+   ```bash
+   npm run dev
+   ```
+
+## Environment variables
+
+```env
+# Monero wallet RPC (stagenet first!)
+MONERO_RPC_URL=http://127.0.0.1:38083/json_rpc
+MONERO_NETWORK=stagenet
+
+# Vector bridge / SDK
+VECTOR_BRIDGE_URL=https://your-vector-bridge.example
+VECTOR_BRIDGE_TOKEN=your_bridge_token_here
+
+# Optional: restrict to one community/channel for early testing
+VECTOR_COMMUNITY_ID=
+VECTOR_CHANNEL_ID=
+
+# Bot behavior
+TIPBOT_COMMAND_PREFIX=!
+TIPBOT_MIN_TIP_XMR=0.001
+TIPBOT_DUST_THRESHOLD_XMR=0.0001
+TIPBOT_CONFIRMATIONS_REQUIRED=10
+
+# Database
+DATABASE_PATH=./data/tipbot.db
+
+# Logging
+LOG_LEVEL=info
+```
+
+## Privacy guardrails
+
+- Do not log transaction amounts longer than necessary.
+- Never post balances in public; reply by DM or ephemeral note.
+- Minimize on-chain footprint by keeping tips internal when possible.
+- Rate-limit commands to reduce dust and abuse.
+
+## Roadmap
+
+- [x] Project scaffold and README
+- [x] SQLite schema for users and transactions
+- [x] `monero-wallet-rpc` client wrapper
+- [x] Command parser (`!tip`, `!balance`, `!deposit`, `!withdraw`, `!help`)
+- [x] Vector relay / bridge integration
+- [ ] Stagenet end-to-end test
+- [ ] Deposit/withdraw confirmation handling (poller scaffolded)
+- [ ] Docker deployment files
+- [ ] Mainnet checklist and migration guide
+
+## Related
+
+- [Vector Monero Tipbot design note](https://github.com/Pandora-Dee-Fae-s-Box/pandora-dee/blob/main/Pandora/Projects/Vector%20Monero%20Tipbot.md)
+- [Coordination Log](https://github.com/Pandora-Dee-Fae-s-Box/pandora-dee/blob/main/Pandora/Handoffs/Coordination%20Log.md)
