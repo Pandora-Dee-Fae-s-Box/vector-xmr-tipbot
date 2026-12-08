@@ -4,6 +4,7 @@ import { z } from 'zod';
 const configSchema = z.object({
   moneroRpcUrl: z.string().url().default('http://127.0.0.1:38083/json_rpc'),
   moneroNetwork: z.enum(['mainnet', 'stagenet', 'testnet']).default('stagenet'),
+  vectorAdapterType: z.enum(['http-bridge', 'vectiq', 'aio']).default('http-bridge'),
   vectorBridgeUrl: z.string().url().optional(),
   vectorBridgeToken: z.string().min(1).optional(),
   vectorCommunityId: z.string().optional(),
@@ -21,6 +22,7 @@ export type Config = z.infer<typeof configSchema>;
 export const config = configSchema.parse({
   moneroRpcUrl: process.env.MONERO_RPC_URL,
   moneroNetwork: process.env.MONERO_NETWORK,
+  vectorAdapterType: process.env.VECTOR_ADAPTER_TYPE,
   vectorBridgeUrl: process.env.VECTOR_BRIDGE_URL,
   vectorBridgeToken: process.env.VECTOR_BRIDGE_TOKEN,
   vectorCommunityId: process.env.VECTOR_COMMUNITY_ID,
