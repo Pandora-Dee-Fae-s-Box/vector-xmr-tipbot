@@ -28,7 +28,6 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
       name: config.vectorSdkBotName ?? 'xmrtipbot',
       displayName: config.vectorSdkBotDisplayName ?? 'XMR Tipbot',
       about: config.vectorSdkBotAbout ?? 'Monero tipbot for Vector. Stagenet-first, privacy-first.',
-      bot: true,
     },
     publishManifest: true,
     debug: config.logLevel === 'debug',
@@ -135,7 +134,7 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
     async send(text, options) {
       if (config.vectorCommunityId && config.vectorChannelId) {
         await client.sendCommunityMessage(config.vectorCommunityId, config.vectorChannelId, text, {
-          replyTo: options?.replyTo,
+          replyTo: options?.replyTo ? { id: options.replyTo, author: SELF_NPUB } : undefined,
         });
         return;
       }
@@ -153,8 +152,8 @@ async function routeSlashCommand(
   ctx: {
     senderPubkey: string;
     senderDisplayName?: string;
-    reply: (text: string) => Promise<void>;
-    replyPrivately: (text: string) => Promise<void>;
+    reply: (text: string) => Promise<boolean>;
+    replyPrivately: (text: string) => Promise<boolean>;
     isGroup: boolean;
   },
   cmd: { name: string; args: string[] }
