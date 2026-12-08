@@ -1,0 +1,48 @@
+services:
+  tipbot:
+    build: .
+    container_name: vector-xmr-tipbot
+    restart: unless-stopped
+    environment:
+      - MONERO_RPC_URL=http://monero-wallet-rpc:38083/json_rpc
+      - MONERO_NETWORK=stagenet
+      - VECTOR_BRIDGE_URL=${VECTOR_BRIDGE_URL}
+      - VECTOR_BRIDGE_TOKEN=${VECTOR_BRIDGE_TOKEN}
+      - VECTOR_CHANNEL_ID=${VECTOR_CHANNEL_ID}
+      - VECTOR_COMMUNITY_ID=${VECTOR_COMMUNITY_ID}
+      - TIPBOT_COMMAND_PREFIX=!
+      - TIPBOT_MIN_TIP_XMR=0.001
+      - TIPBOT_DUST_THRESHOLD_XMR=0.0001
+      - TIPBOT_CONFIRMATIONS_REQUIRED=10
+      - DATABASE_PATH=/app/data/tipbot.db
+      - LOG_LEVEL=info
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - monero-wallet-rpc
+    networks:
+      - tipbot-net
+
+  monero-wallet-rpc:
+    image: ghcr.io/sethforprivacy/simple-monero-wallet-rpc:stagenet
+    container_name: vector-xmr-tipbot-wallet
+    restart: unless-stopped
+    command:
+      - --stagenet
+      - --rpc-bind-ip=0.0.0.0
+      - --rpc-bind-port=38083
+      - --disable-rpc-login
+      - --wallet-file=/wallet/tipbot
+      - --password-file=/wallet/password.txt
+      - --daemon-host=stagenet.community.rino.io
+      - --daemon-port=38081
+    volumes:
+      - ./wallet:/wallet
+    networks:
+      - tipbot-net
+    ports:
+      - "127.0.0.1:38083:38083"
+
+networks:
+  tipbot-net:
+    driver: bridge
