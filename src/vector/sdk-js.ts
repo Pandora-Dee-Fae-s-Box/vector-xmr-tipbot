@@ -41,8 +41,12 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
     .user('recipient', 'Recipient npub', true)
     .number('amount', 'Amount in XMR', true)
     .run(async (ctx) => {
-      const recipient = ctx.str('recipient')!;
-      const amount = ctx.number('amount')!;
+      const recipient = ctx.str('recipient') ?? '';
+      const amount = ctx.number('amount');
+      if (!recipient || amount == null) {
+        await ctx.reply('Usage: /tip <recipient> <amount>');
+        return;
+      }
       await routeSlashCommand(ctx, { name: 'tip', args: [recipient, amount.toString()] });
     });
 
@@ -63,8 +67,12 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
     .string('address', 'Destination Monero address', true)
     .number('amount', 'Amount in XMR', true)
     .run(async (ctx) => {
-      const address = ctx.str('address')!;
-      const amount = ctx.number('amount')!;
+      const address = ctx.str('address') ?? '';
+      const amount = ctx.number('amount');
+      if (!address || amount == null) {
+        await ctx.reply('Usage: /withdraw <address> <amount>');
+        return;
+      }
       await routeSlashCommand(ctx, { name: 'withdraw', args: [address, amount.toString()] });
     });
 
@@ -80,28 +88,31 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
   // already connected. We keep a single handler reference and dispatch to it.
   let messageHandler: ((msg: VectorMessage) => void) | undefined;
 
-  client.on('community_message', async (message) => {
-    if (message.authorNpub === SELF_NPUB) return;
-    if (config.vectorCommunityId && message.communityId !== config.vectorCommunityId) return;
-    if (config.vectorChannelId && message.channelId !== config.vectorChannelId) return;
+  client.on('community_message', async (message: Record<string, unknown>) => {
+    const authorNpub = String(message.authorNpub ?? message.author ?? '');
+    if (authorNpub === SELF_NPUB) return;
+    const communityId = message.communityId ? String(message.communityId) : undefined;
+    const channelId = message.channelId ? String(message.channelId) : undefined;
+    if (config.vectorCommunityId && communityId !== config.vectorCommunityId) return;
+    if (config.vectorChannelId && channelId !== config.vectorChannelId) return;
 
-    const text = message.content ?? '';
+    const text = typeof message.content === 'string' ? message.content : '';
     const cmd = parseCommand(text);
     if (!cmd) return;
 
     if (!messageHandler) return;
     messageHandler({
-      id: message.id,
-      communityId: message.communityId,
-      channelId: message.channelId,
-      authorNpub: message.authorNpub,
-      authorName: message.authorName ?? message.authorNpub,
+      id: String(message.id ?? crypto.randomUUID()),
+      communityId,
+      channelId,
+      authorNpub,
+      authorName: typeof message.authorName === 'string' ? message.authorName : authorNpub,
       text,
-      replyTo: message.replyTo,
+      replyTo: message.replyTo ? String(message.replyTo) : undefined,
     });
   });
 
-  client.on('message', async (senderPubkey, tags, content) => {
+  client.on('message', async (senderPubkey: string, tags: Record<string, unknown>, content: unknown) => {
     if (senderPubkey === SELF_NPUB) return;
     const text = typeof content === 'string' ? content : '';
     const cmd = parseCommand(text);
@@ -109,11 +120,11 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
 
     if (!messageHandler) return;
     messageHandler({
-      id: tags.messageId ?? crypto.randomUUID(),
+      id: tags.messageId ? String(tags.messageId) : crypto.randomUUID(),
       authorNpub: senderPubkey,
       authorName: senderPubkey,
       text,
-      replyTo: tags.replyTo,
+      replyTo: tags.replyTo ? String(tags.replyTo) : undefined,
     });
   });
 
@@ -137,8 +148,6 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
 
 /**
  * Bridge from SDK slash-command context to the existing prefix command pipeline.
- * We stash the SDK context so the reply helper can route back to the right place
- * (group reply vs private DM).
  */
 async function routeSlashCommand(
   ctx: {
