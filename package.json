@@ -1,0 +1,42 @@
+{
+  "name": "vector-xmr-tipbot",
+  "version": "0.1.0",
+  "description": "Monero (XMR) tipbot for Vector messenger channels",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src --ext .ts",
+    "db:migrate": "node --loader ts-node/esm src/db/migrate.ts"
+  },
+  "keywords": [
+    "monero",
+    "xmr",
+    "vector",
+    "messenger",
+    "tipbot",
+    "privacy"
+  ],
+  "license": "AETHER-ENGINEERS",
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^16.4.5",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.1",
+    "eslint": "^9.16.0",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
