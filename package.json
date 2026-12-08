@@ -10,8 +10,7 @@
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint src --ext .ts",
-    "db:migrate": "node --loader ts-node/esm src/db/migrate.ts"
+    "lint": "eslint src --ext .ts"
   },
   "keywords": [
     "monero",
@@ -31,7 +30,6 @@
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.10.1",
     "eslint": "^9.16.0",
-    "ts-node": "^10.9.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
