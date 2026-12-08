@@ -7,12 +7,16 @@ import { createVectorAdapter, startBot } from './vector/index.js';
 import { createDepositPoller } from './deposit-poller.js';
 import { createWithdrawalPoller } from './withdrawal-poller.js';
 
-function main(): void {
+async function main(): Promise<void> {
   mkdirSync(dirname(config.databasePath), { recursive: true });
 
   const db = openDb();
   const wallet = createMoneroWalletClient();
-  const adapter = createVectorAdapter();
+  const adapter = await createVectorAdapter();
+
+  // Expose runtime to the sdk-js slash-command bridge without a large refactor.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as any).__tipbot_runtime = { db, wallet };
 
   console.log(`[vector-xmr-tipbot] starting on ${config.moneroNetwork}`);
   console.log(`[vector-xmr-tipbot] RPC: ${config.moneroRpcUrl}`);
@@ -31,4 +35,7 @@ function main(): void {
   });
 }
 
-main();
+main().catch((err) => {
+  console.error('[vector-xmr-tipbot] fatal:', err);
+  process.exit(1);
+});
