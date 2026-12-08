@@ -18,6 +18,8 @@ export interface VectorBridge {
   send(text: string, options?: { replyTo?: string }): Promise<void>;
 }
 
+const SELF_NPUB = 'npub1k965facy8u3hpvezf9kuza37ulec7r8698h0s2rtxv74jpelv3eq24c2wt';
+
 export function createVectorBridge(): VectorBridge {
   if (!config.vectorBridgeUrl || !config.vectorBridgeToken) {
     throw new Error('VECTOR_BRIDGE_URL and VECTOR_BRIDGE_TOKEN must be set');
@@ -65,7 +67,7 @@ export function createVectorBridge(): VectorBridge {
 
 export function startBot(db: Database.Database, wallet: MoneroWalletClient, bridge: VectorBridge): void {
   bridge.listen(async (msg) => {
-    if (msg.authorNpub.startsWith('npub1k965facy8u3hpvezf9kuza37ulec7r8698h0s2rtxv74jpelv3eq24c2wt')) {
+    if (msg.authorNpub === SELF_NPUB) {
       // Ignore self.
       return;
     }
