@@ -39,6 +39,8 @@ Monero (XMR) tipbot for [Vector](https://vectorapp.io) messenger channels.
                     └─────────────────┘
 ```
 
+The bot never holds wallet keys. It talks to `monero-wallet-rpc` over JSON-RPC. That lets you connect the same bot to a stagenet daemon on a laptop, a mainnet daemon on a hardened host, or a daemon inside Docker Compose.
+
 ## Tech stack
 
 - **Runtime:** Node.js 20+ / TypeScript
@@ -64,6 +66,8 @@ tests/
 .env.example
 package.json
 README.md
+Dockerfile
+docker-compose.yml
 ```
 
 ## Getting started (local dev)
@@ -87,6 +91,18 @@ README.md
    ```bash
    npm run dev
    ```
+
+## Docker Compose (one command)
+
+If you don't already have a wallet daemon, `docker-compose.yml` can bring up both the bot and a stagenet `monero-wallet-rpc` together. Create the wallet and password files under `./wallet/` first, then:
+
+```bash
+cp .env.example .env
+# edit .env with VECTOR_BRIDGE_URL, VECTOR_BRIDGE_TOKEN, VECTOR_CHANNEL_ID
+docker compose up
+```
+
+To use an existing daemon, set `MONERO_RPC_URL` in `.env` and remove the `monero-wallet-rpc` service from `docker-compose.yml`.
 
 ## Environment variables
 
@@ -130,9 +146,9 @@ LOG_LEVEL=info
 - [x] `monero-wallet-rpc` client wrapper
 - [x] Command parser (`!tip`, `!balance`, `!deposit`, `!withdraw`, `!help`)
 - [x] Vector relay / bridge integration
+- [x] Docker deployment files
 - [ ] Stagenet end-to-end test
 - [ ] Deposit/withdraw confirmation handling (poller scaffolded)
-- [ ] Docker deployment files
 - [ ] Mainnet checklist and migration guide
 
 ## Related
