@@ -43,7 +43,6 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
     .run(async (ctx) => {
       const recipient = ctx.str('recipient')!;
       const amount = ctx.number('amount')!;
-      // Re-use prefix command handler by building a fake context and parsed command.
       await routeSlashCommand(ctx, { name: 'tip', args: [recipient, amount.toString()] });
     });
 
@@ -137,12 +136,10 @@ export async function createSdkJsAdapter(): Promise<VectorAdapter> {
 }
 
 /**
- * Minimal bridge from SDK slash-command context to the existing prefix command
- * pipeline. We stash the SDK context so the reply helper can route back to the
- * right place (group reply vs private DM).
+ * Bridge from SDK slash-command context to the existing prefix command pipeline.
+ * We stash the SDK context so the reply helper can route back to the right place
+ * (group reply vs private DM).
  */
-const pendingSlashContexts = new Map<string, { reply: (text: string) => Promise<void> }>();
-
 async function routeSlashCommand(
   ctx: {
     senderPubkey: string;
@@ -166,12 +163,6 @@ async function routeSlashCommand(
     await ctx.reply(text);
   };
 
-  const key = crypto.randomUUID();
-  pendingSlashContexts.set(key, { reply });
-
-  // We cannot await the external handler synchronously, so we wrap it.
-  // The adapter's listen() is not used for slash commands; instead we call
-  // handleCommand directly with a context whose reply() delegates to the SDK.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { db, wallet } = (globalThis as any).__tipbot_runtime ?? {};
   if (!db || !wallet) {
@@ -180,5 +171,4 @@ async function routeSlashCommand(
   }
 
   await handleCommand(db, wallet, { npub: ctx.senderPubkey, displayName: ctx.senderDisplayName ?? ctx.senderPubkey, reply }, cmd);
-  pendingSlashContexts.delete(key);
 }
