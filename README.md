@@ -47,7 +47,7 @@ The bot never holds wallet keys. It talks to `monero-wallet-rpc` over JSON-RPC. 
 - **Wallet RPC:** `monero-wallet-rpc` (official Monero wallet daemon)
 - **RPC client:** direct JSON-RPC
 - **Database:** SQLite (`better-sqlite3`)
-- **Vector bridge:** HTTP bridge or Vector relay integration
+- **Vector integration:** pluggable adapter (`http-bridge`, `vectiq`, `aio`)
 
 ## Project layout
 
@@ -57,7 +57,12 @@ src/
   db.ts              # SQLite schema and queries
   commands.ts        # command parser and handlers
   wallet.ts          # monero-wallet-rpc client
-  vector.ts          # Vector messenger integration
+  vector/            # Vector adapter implementations
+    types.ts
+    index.ts         # adapter factory
+    http-bridge.ts
+    vectiq.ts        # stub for Lucky's Vectiq
+    aio.ts           # stub for AIO framework
   index.ts           # bot entry point
   deposit-poller.ts  # credit deposits after confirmations
   withdrawal-poller.ts # confirm on-chain withdrawals
@@ -111,7 +116,10 @@ To use an existing daemon, set `MONERO_RPC_URL` in `.env` and remove the `monero
 MONERO_RPC_URL=http://127.0.0.1:38083/json_rpc
 MONERO_NETWORK=stagenet
 
-# Vector bridge / SDK
+# Vector integration adapter: http-bridge | vectiq | aio
+VECTOR_ADAPTER_TYPE=http-bridge
+
+# Adapter-specific endpoint + token
 VECTOR_BRIDGE_URL=https://your-vector-bridge.example
 VECTOR_BRIDGE_TOKEN=your_bridge_token_here
 
@@ -132,6 +140,19 @@ DATABASE_PATH=./data/tipbot.db
 LOG_LEVEL=info
 ```
 
+## Adding a new Vector adapter
+
+The bot talks to Vector through a small interface:
+
+```ts
+export interface VectorAdapter {
+  listen(handler: (msg: VectorMessage) => void): void;
+  send(text: string, options?: { replyTo?: string }): Promise<void>;
+}
+```
+
+Create `src/vector/your-adapter.ts`, implement the interface, register it in `src/vector/index.ts`, and add its name to the `VECTOR_ADAPTER_TYPE` enum in `src/config.ts`. This makes it easy to plug in Vectiq, AIO, the Vector SDK, or a custom relay.
+
 ## Privacy guardrails
 
 - Do not log transaction amounts longer than necessary.
@@ -145,7 +166,7 @@ LOG_LEVEL=info
 - [x] SQLite schema for users and transactions
 - [x] `monero-wallet-rpc` client wrapper
 - [x] Command parser (`!tip`, `!balance`, `!deposit`, `!withdraw`, `!help`)
-- [x] Vector relay / bridge integration
+- [x] Vector adapter interface + HTTP bridge
 - [x] Docker deployment files
 - [ ] Stagenet end-to-end test
 - [ ] Deposit/withdraw confirmation handling (poller scaffolded)
