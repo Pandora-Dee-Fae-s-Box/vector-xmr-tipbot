@@ -18,11 +18,11 @@ Monero (XMR) tipbot for [Vector](https://vectorapp.io) messenger channels.
 
 | Command | Purpose |
 |---------|---------|
-| `!tip @npub <amount>` | Send XMR from your tipbot balance to another user |
-| `!balance` | Show your tipbot balance |
-| `!deposit` | Get a Monero address to fund your account |
-| `!withdraw <address> <amount>` | Withdraw XMR to an external wallet |
-| `!help` | Command reference |
+| `!tip @npub <amount>` or `/tip @npub <amount>` | Send XMR from your tipbot balance to another user |
+| `!balance` or `/balance` | Show your tipbot balance |
+| `!deposit` or `/deposit` | Get a Monero address to fund your account |
+| `!withdraw <address> <amount>` or `/withdraw <address> <amount>` | Withdraw XMR to an external wallet |
+| `!help` or `/help` | Command reference |
 
 ## Architecture
 
@@ -47,7 +47,8 @@ The bot never holds wallet keys. It talks to `monero-wallet-rpc` over JSON-RPC. 
 - **Wallet RPC:** `monero-wallet-rpc` (official Monero wallet daemon)
 - **RPC client:** direct JSON-RPC
 - **Database:** SQLite (`better-sqlite3`)
-- **Vector integration:** pluggable adapter (`http-bridge`, `vectiq`, `aio`)
+- **Vector integration:** pluggable adapter (`http-bridge`, `vectiq`, `aio`, `sdk-js`)
+- **Native SDK:** `@nekosuneprojects/vector-sdk` for direct Nostr/Vector relay access
 
 ## Project layout
 
@@ -61,6 +62,7 @@ src/
     types.ts
     index.ts         # adapter factory
     http-bridge.ts
+    sdk-js.ts        # native @nekosuneprojects/vector-sdk adapter
     vectiq.ts        # stub for Lucky's Vectiq
     aio.ts           # stub for AIO framework
   index.ts           # bot entry point
@@ -116,12 +118,19 @@ To use an existing daemon, set `MONERO_RPC_URL` in `.env` and remove the `monero
 MONERO_RPC_URL=http://127.0.0.1:38083/json_rpc
 MONERO_NETWORK=stagenet
 
-# Vector integration adapter: http-bridge | vectiq | aio
+# Vector integration adapter: http-bridge | vectiq | aio | sdk-js
 VECTOR_ADAPTER_TYPE=http-bridge
 
-# Adapter-specific endpoint + token
+# Adapter-specific endpoint + token (used by http-bridge / vectiq / aio)
 VECTOR_BRIDGE_URL=https://your-vector-bridge.example
 VECTOR_BRIDGE_TOKEN=your_bridge_token_here
+
+# Native Vector SDK adapter credentials (used by sdk-js)
+# VECTOR_SDK_PRIVATE_KEY=nsec1...
+# VECTOR_SDK_RELAYS=wss://jskitty.cat/nostr,wss://relay.damus.io
+# VECTOR_SDK_BOT_NAME=xmrtipbot
+# VECTOR_SDK_BOT_DISPLAY_NAME=XMR Tipbot
+# VECTOR_SDK_BOT_ABOUT="Monero tipbot for Vector. Stagenet-first, privacy-first."
 
 # Optional: restrict to one community/channel for early testing
 VECTOR_COMMUNITY_ID=
@@ -153,6 +162,20 @@ export interface VectorAdapter {
 
 Create `src/vector/your-adapter.ts`, implement the interface, register it in `src/vector/index.ts`, and add its name to the `VECTOR_ADAPTER_TYPE` enum in `src/config.ts`. This makes it easy to plug in Vectiq, AIO, the Vector SDK, or a custom relay.
 
+## Native Vector SDK adapter (`sdk-js`)
+
+Set `VECTOR_ADAPTER_TYPE=sdk-js` and provide `VECTOR_SDK_PRIVATE_KEY` plus `VECTOR_SDK_RELAYS`. The bot will connect directly to Vector relays using `@nekosuneprojects/vector-sdk`, publish a bot profile and slash-command manifest, and listen for both `/` commands and prefix commands.
+
+Slash commands registered:
+
+- `/tip <recipient> <amount>`
+- `/balance`
+- `/deposit`
+- `/withdraw <address> <amount>`
+- `/help`
+
+Balances, deposit addresses, and withdrawal details are replied to privately.
+
 ## Privacy guardrails
 
 - Do not log transaction amounts longer than necessary.
@@ -168,6 +191,7 @@ Create `src/vector/your-adapter.ts`, implement the interface, register it in `sr
 - [x] Command parser (`!tip`, `!balance`, `!deposit`, `!withdraw`, `!help`)
 - [x] Vector adapter interface + HTTP bridge
 - [x] Docker deployment files
+- [x] Native `@nekosuneprojects/vector-sdk` adapter + slash commands
 - [ ] Stagenet end-to-end test
 - [ ] Deposit/withdraw confirmation handling (poller scaffolded)
 - [ ] Mainnet checklist and migration guide
